@@ -228,13 +228,15 @@ Se usa la **capa gratuita de la API de Gemini**. Modelo de trabajo: `gemini-3.5-
 - ✅ **Etapa 2**: contrato definitivo + `/api/translate` con datos falsos, interfaz conectada y
   segmentos en pantalla (original · traducción · palabra por palabra · gramática).
 - ✅ **Etapa 3**: IA real (Gemini detrás de `/api/translate`), con carrera de modelos, saneado
-  de respuestas, caché en memoria y contador de espera.
+  de respuestas, caché en memoria y contador de espera. La caché guarda el resultado más completo
+  por frase y dirección: al cambiar de pestaña se reutiliza en vez de volver a llamar.
 - ✅ **Etapa 4**: las cinco funcionalidades en pantalla.
   - ✅ Furigana global con `<ruby>` e interruptor (original en `ja-to-es`, traducción en `es-to-ja`).
   - ✅ Diccionario de sesión: guardar, listar y quitar palabras desde Desglose y Gramática.
-- ✅ **Etapa 5**: repo listo para Netlify (`netlify.toml` + Function en `/api/translate`) y
-  documentación final. Falta la parte que requiere tu cuenta: conectar el repo, pegar la
-  clave en el panel y comprobar la URL pública.
+- ✅ **Etapa 5**: publicada en Netlify (`netlify.toml` + Function en `/api/translate`). Solo
+  `GEMINI_API_KEY` hace falta como variable de entorno en el panel.
+- ✅ **Documentación**: [guía de código paso a paso](docs/index.html) en HTML autocontenido, con
+  el recorrido de una petición, el mapa de archivos y las decisiones de diseño.
 
 ## Versiones
 
