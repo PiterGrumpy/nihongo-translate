@@ -2,8 +2,9 @@ import type { ServerResponse } from 'node:http'
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { InvalidRequestError, parseTranslationRequest, translate } from './server/translate.ts'
+import { providerEnvFrom } from './server/env.ts'
 import { ProviderError, type ProviderEnv } from './server/providers/index.ts'
+import { InvalidRequestError, parseTranslationRequest, translate } from './server/translate.ts'
 
 /** Corta cuerpos absurdos antes de gastar memoria. Una frase no llega ni a 1 KB. */
 const MAX_BODY_BYTES = 10_000
@@ -77,37 +78,10 @@ function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.end(JSON.stringify(payload))
 }
 
-/**
- * Vite no mete el `.env` en `process.env` para el código del servidor de desarrollo:
- * hay que leerlo con `loadEnv`. El tercer argumento vacío significa "todas las
- * variables", no solo las que empiezan por `VITE_` (que serían las públicas).
- */
-function providerEnv(mode: string): ProviderEnv {
-  const env = loadEnv(mode, process.cwd(), '')
-
-  return {
-    provider: env.AI_PROVIDER || 'gemini',
-    apiKey: env.GEMINI_API_KEY ?? '',
-    // Valores medidos el 2026-10-31: 3.5-flash-lite responde en 4-6 s; 3.8-flash tardaba 40 s.
-    model: env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-    // Vacío desactiva la reserva; si no, es el modelo que se prueba tras un fallo del principal.
-    fallbackModel: env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash',
-    timeoutMs: Number(env.GEMINI_TIMEOUT_MS) || 15_000,
-    // Sin valor = no se envía thinkingConfig (menos llamadas y menos cupo).
-    thinkingBudget: thinkingBudgetOf(env.GEMINI_THINKING_BUDGET),
-    // Si el principal no contesta en este tiempo, sale la reserva en paralelo.
-    hedgeDelayMs: Number(env.GEMINI_HEDGE_DELAY_MS) || 1500,
-  }
-}
-
-/** `GEMINI_THINKING_BUDGET` vacío o inválido se traduce a "no enviar el campo". */
-function thinkingBudgetOf(value: string | undefined): number | null {
-  if (value === undefined || value.trim() === '') return null
-  const budget = Number(value)
-  return Number.isFinite(budget) ? budget : null
-}
-
 // El servidor de desarrollo: Vite sirve la app en http://localhost:5173
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), translateApi(providerEnv(mode))],
+  // Vite no mete el `.env` en `process.env` para el código del servidor: hay que
+  // leerlo con `loadEnv`. El tercer argumento vacío significa "todas las variables",
+  // no solo las que empiezan por `VITE_` (que serían las públicas).
+  plugins: [react(), tailwindcss(), translateApi(providerEnvFrom(loadEnv(mode, process.cwd(), '')))],
 }))

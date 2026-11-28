@@ -42,8 +42,8 @@ Todas viven en `.env` (copia de `.env.example`). Sin `GEMINI_API_KEY` la app arr
 | `GEMINI_HEDGE_DELAY_MS` | `1500` | Espera antes de lanzar la reserva en paralelo |
 | `GEMINI_THINKING_BUDGET` | vacío | Tokens de "pensamiento". Vacío = no se envía el campo |
 
-La clave **nunca** se sube al repo ni llega al navegador: solo la lee el servidor de Vite
-(o la Netlify Function, en la Etapa 5).
+La clave **nunca** se sube al repo ni llega al navegador: en local la lee el servidor de
+Vite desde `.env`; en producción la lee la Netlify Function desde las variables del sitio.
 
 ## Cómo funciona la interfaz
 
@@ -106,12 +106,17 @@ nihon-translator/
 ├── README.md
 ├── package.json         scripts: dev / build / preview
 ├── package-lock.json    versiones exactas de las dependencias
-├── tsconfig.json        TypeScript en modo estricto (incluye src/ y server/)
+├── tsconfig.json        TypeScript estricto (incluye src/, server/ y netlify/functions/)
 ├── vite.config.ts       plugins de Vite + middleware POST /api/translate (dev y preview)
 ├── index.html           la única página; contiene <div id="root">
 ├── .env.example         plantilla de variables (sin valores reales)
 ├── .gitignore
+├── netlify.toml         build, publish y carpeta de Functions en Netlify
+├── netlify/
+│   └── functions/
+│       └── translate.ts handler HTTP de /api/translate en producción
 ├── server/
+│   ├── env.ts           variables del proveedor, compartidas por Vite y Netlify
 │   ├── translate.ts     validación de la petición + translate(): la puerta del endpoint
 │   ├── prompts.ts       un prompt y un esquema JSON por modo (acumulativos)
 │   ├── sanitize.ts      frontera de seguridad: valida la respuesta de la IA
@@ -135,11 +140,13 @@ nihon-translator/
         └── Dictionary.tsx   lista plegable de palabras guardadas
 ```
 
-## API local
+## API `/api/translate`
 
 `POST /api/translate` llama de verdad a Gemini y devuelve un `TranslationResult`.
-Lo monta un plugin de `vite.config.ts` (con el `.env` cargado), así que funciona con
-`npm run dev` y con `npm run preview`. La clave **nunca** viaja al navegador.
+En local lo monta un plugin de `vite.config.ts` (con el `.env` cargado), así que
+funciona con `npm run dev` y con `npm run preview`. En producción lo atiende la
+Netlify Function `netlify/functions/translate.ts`, que escucha en la misma URL.
+La clave **nunca** viaja al navegador.
 
 ```bash
 curl -X POST http://localhost:5173/api/translate \
@@ -156,11 +163,31 @@ Modos: `translate`, `breakdown`, `grammar` (acumulativos). Direcciones: `ja-to-e
 | Método distinto de POST | `405` |
 | Falta `GEMINI_API_KEY` o proveedor desconocido | `500` |
 | La IA rechaza la petición (modelo inexistente, respuesta incompleta) | `502` |
-| Modelo saturado o cupo agotado (429/503) | `503` |
+| Cupo agotado (429) o modelo saturado (503) | `429` / `503` |
 | Ningún modelo contesta a tiempo | `504` |
 
 Todos los errores son `{ error: string }` con un mensaje en español; el detalle técnico de
 Google se queda en el log del servidor.
+
+## Despliegue en Netlify
+
+`netlify.toml` fija el build (`npm run build`), el directorio publicado (`dist/`) y la
+carpeta de Functions. La Function declara ella misma su ruta con `config.path`, así que
+la URL pública es `/api/translate` y `src/api.ts` no necesita saber si corre en Vite o en
+Netlify.
+
+Para publicar:
+
+1. Conectar este repo de GitHub a Netlify (o desplegar con la CLI de Netlify). El repo
+   ya trae todo lo necesario; no hay que cambiar ajustes de build a mano.
+2. En el panel del sitio, **Site configuration → Environment variables**, pegar
+   `GEMINI_API_KEY`. Las demás `GEMINI_*` solo si quieres cambiar los valores por defecto.
+   `NODE_VERSION=22` ya viene en `netlify.toml` porque Vite 8 exige Node 22.12 o superior.
+3. Probar `POST https://TU-SITIO.netlify.app/api/translate` con el mismo cuerpo que el
+   `curl` de arriba y luego comprobar la interfaz: traducción, furigana y diccionario.
+
+La clave se pega en el panel de Netlify, nunca en el repo. No hace falta instalar
+`netlify-cli` para probar la Function: se puede llamar directamente con `jiti`.
 
 ## IA
 
@@ -174,7 +201,8 @@ Se usa la **capa gratuita de la API de Gemini**. Modelo de trabajo: `gemini-3.5-
 - **Timeout por intento**: `GEMINI_TIMEOUT_MS` (15 s). La app nunca se queda colgada.
 - **Respuestas saneadas** en `server/sanitize.ts`: si la IA devuelve menos campos de los que
   pide el modo, es un error claro, no un `undefined` en pantalla.
-- La clave vivirá **solo** en el servidor (Netlify Functions). Nunca en el navegador.
+- La clave vive **solo** en el servidor (Vite en local, Netlify Function en producción).
+  Nunca en el navegador ni en el repo.
 - No usar Gemma (solo free tier, 16k tokens/minuto) ni `gemini-4-argon` / Pro (no existen en free tier).
 - Límites reales: <https://aistudio.google.com/rate-limit> (por proyecto, no por clave).
 - En free tier los prompts se usan para mejorar los productos de Google: no meter datos sensibles.
@@ -191,7 +219,9 @@ Se usa la **capa gratuita de la API de Gemini**. Modelo de trabajo: `gemini-3.5-
 - ✅ **Etapa 4**: las cinco funcionalidades en pantalla.
   - ✅ Furigana global con `<ruby>` e interruptor (original en `ja-to-es`, traducción en `es-to-ja`).
   - ✅ Diccionario de sesión: guardar, listar y quitar palabras desde Desglose y Gramática.
-- ⬜ **Etapa 5**: despliegue en Netlify (`netlify.toml`) y documentación final.
+- ✅ **Etapa 5**: repo listo para Netlify (`netlify.toml` + Function en `/api/translate`) y
+  documentación final. Falta la parte que requiere tu cuenta: conectar el repo, pegar la
+  clave en el panel y comprobar la URL pública.
 
 ## Versiones
 

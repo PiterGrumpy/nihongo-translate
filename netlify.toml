@@ -1,0 +1,13 @@
+# Configuración de Netlify: la web se publica desde dist/ y la API vive en una Function.
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 exige Node >= 22.12. Fijarlo aquí evita sorpresas con el valor por defecto.
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
