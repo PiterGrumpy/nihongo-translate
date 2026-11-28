@@ -73,8 +73,11 @@ Reglas ya decididas:
   `<ruby>` sobre el japonés (original en `ja-to-es`, traducción en `es-to-ja`). En el desglose
   la lectura va en su propia columna. Cambiarlo **no lanza peticiones**: la lectura ya viene
   en los segmentos de los tres modos. No se persiste: al recargar vuelve a encendido.
-- **Caché** en memoria por (dirección, frase, modo): repetir una consulta es instantáneo y no
-  gasta cupo. Se vacía al recargar la página.
+- **Caché** en memoria por (dirección, frase). Guarda el resultado más completo que ya se pidió
+  y deriva de él los modos inferiores: si pediste **Gramática**, volver a **Desglose** o
+  **Traductor** con la misma frase no gasta cupo; si pediste **Desglose**, Traductor se sirve de
+  él y solo **Gramática** hace una llamada nueva. Solo se mezclan resultados cuando la
+  traducción es la misma. Se vacía al recargar la página.
 - **Diccionario de sesión**: en **Desglose** y **Gramática**, cada palabra con significado lleva
   un botón **Guardar**. Al guardar aparece debajo de la tarjeta la sección plegable
   **Diccionario de sesión (N)**, con la palabra (con furigana), su lectura, su significado y
@@ -90,6 +93,8 @@ Reglas ya decididas:
 4. Cambia a **Español → 日本語**, prueba `Ayer llovió, pero hoy hace sol.` y comprueba que el
    furigana sale ahora en la traducción japonesa.
 5. Repite la misma frase en el mismo modo y dirección: la respuesta es instantánea (caché).
+   Cambia a **Gramática**, repite la frase y vuelve a **Desglose**: tampoco hay llamada nueva,
+   porque el resultado de gramática ya contiene el desglose.
 6. Cambia a **Desglose**, traduce `学校に行きます。` y pulsa **Guardar** en dos palabras:
    aparece abajo **Diccionario de sesión (2)**. Prueba **Ocultar/Mostrar** y **Quitar**.
 7. Recarga la página: el diccionario vuelve a estar vacío (es de sesión, sin persistencia).
@@ -133,7 +138,7 @@ nihon-translator/
     ├── types.ts         contrato: Mode, Direction, Segment, TranslationResult
     ├── modes.ts         etiqueta, hint y color de cada modo
     ├── api.ts           requestTranslation(): fetch + errores + validación
-    ├── cache.ts         caché en memoria por (dirección, modo, frase)
+    ├── cache.ts         caché en memoria por (dirección, frase), deriva modos inferiores
     ├── dictionary.ts    lógica pura del diccionario: añadir, deduplicar, quitar
     ├── SettingsContext.tsx   ajuste global: mostrar/ocultar furigana
     ├── DictionaryContext.tsx estado global del diccionario de sesión
