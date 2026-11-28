@@ -6,6 +6,10 @@ para guardar las palabras que quieres repasar.
 
 Proyecto de aprendizaje: cada etapa se puede arrancar y probar antes de pasar a la siguiente.
 
+## Documentación
+
+- [Guía de código paso a paso](docs/index.html): abre el archivo en el navegador. Explica qué hace cada módulo, el recorrido completo de una petición y las decisiones de diseño. No necesita servidor ni dependencias.
+
 ## Requisitos
 
 - Node 22+ y npm (probado con `node v22.22.1` y `npm 9.2.0`).

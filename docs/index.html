@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nihon Translator · Guía de código paso a paso</title>
+<style>
+  :root {
+    --bg: #f6f4f1;
+    --surface: #ffffff;
+    --ink: #1c1917;
+    --muted: #6b6560;
+    --line: #e6e1db;
+    --accent: #b4432f;
+    --accent-soft: #fdf1ed;
+    --blue: #2563a6;
+    --blue-soft: #eef5fc;
+    --violet: #6d4aa8;
+    --violet-soft: #f4effb;
+    --green: #2f7a55;
+    --green-soft: #eef8f2;
+    --amber: #a86a12;
+    --amber-soft: #fdf5e6;
+    --code: #2b2927;
+    --radius: 14px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: #8d3323; }
+
+  code, pre, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  code {
+    background: #efece8;
+    border-radius: 5px;
+    padding: 0.1em 0.35em;
+    font-size: 0.88em;
+  }
+
+  pre {
+    background: var(--code);
+    color: #f2ede8;
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin: 16px 0;
+  }
+
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+  .hero {
+    background: linear-gradient(150deg, #2b2927 0%, #40342f 100%);
+    color: #faf6f2;
+    padding: 54px 24px 46px;
+  }
+
+  .hero-inner { max-width: 1080px; margin: 0 auto; }
+
+  .hero .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    font-size: 12px;
+    color: #e7b5a7;
+    font-weight: 700;
+  }
+
+  .hero h1 { margin: 10px 0 8px; font-size: clamp(28px, 4vw, 42px); line-height: 1.15; }
+  .hero p { margin: 0; max-width: 720px; color: #ddd4cd; }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+
+  .badge {
+    border: 1px solid #ffffff38;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: #f5ebe4;
+    background: #ffffff12;
+  }
+
+  .layout {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 34px 24px 70px;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 42px;
+    align-items: start;
+  }
+
+  .toc {
+    position: sticky;
+    top: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    font-size: 13.5px;
+  }
+
+  .toc strong { display: block; margin-bottom: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
+  .toc li { counter-increment: toc; margin: 4px 0; }
+  .toc li a { display: block; color: #4b4540; text-decoration: none; padding: 3px 6px; border-radius: 7px; }
+  .toc li a::before { content: counter(toc) ". "; color: #a79f98; }
+  .toc li a:hover { background: var(--accent-soft); color: var(--accent); }
+
+  main > section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 28px 30px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 2px #1c19170a;
+  }
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 16px;
+  }
+
+  h2 .num { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 8px; }
+
+  h3 { margin: 26px 0 8px; font-size: 18px; }
+  h4 { margin: 20px 0 4px; font-size: 15px; color: #4b4540; }
+  p { margin: 10px 0; }
+  section > p:first-of-type { color: var(--muted); }
+  ul, ol { padding-left: 22px; }
+  li { margin: 6px 0; }
+
+  .lead { font-size: 17px; color: #4b4540; }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 18px 0; }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+    background: #fdfcfa;
+  }
+
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .card ul { margin: 0; padding-left: 18px; }
+
+  .tag {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
+
+  .tag.cliente { background: var(--blue-soft); color: var(--blue); }
+  .tag.servidor { background: var(--green-soft); color: var(--green); }
+  .tag.shared { background: var(--violet-soft); color: var(--violet); }
+  .tag.config { background: var(--amber-soft); color: var(--amber); }
+
+  .callout {
+    border-left: 4px solid var(--blue);
+    background: var(--blue-soft);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 16px;
+    margin: 18px 0;
+    font-size: 14.5px;
+  }
+
+  .callout.warn { border-color: var(--amber); background: var(--amber-soft); }
+  .callout.good { border-color: var(--green); background: var(--green-soft); }
+  .callout.danger { border-color: var(--accent); background: var(--accent-soft); }
+  .callout strong { display: block; margin-bottom: 2px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { background: #faf8f5; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { white-space: nowrap; }
+
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 20px 0 0; }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 22px 52px;
+    border-left: 2px solid var(--line);
+    margin-left: 15px;
+  }
+  .steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: -16px;
+    top: -2px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .steps > li > strong:first-child { display: block; font-size: 16px; }
+
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: #fdfcfa; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  details[open] summary { margin-bottom: 10px; }
+
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0;
+    font-size: 13px;
+  }
+  .flow span { background: #f1ede8; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .flow b { color: #a79f98; font-weight: 400; }
+
+  .file { font-weight: 600; color: var(--violet); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 24px 46px; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; gap: 20px; }
+    .toc { position: static; }
+    main > section { padding: 22px 18px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .hero { background: #fff; color: #000; border-bottom: 2px solid #000; }
+    .hero p, .hero .eyebrow { color: #333; }
+    .toc { display: none; }
+    .layout { display: block; max-width: none; }
+    main > section { break-inside: avoid; box-shadow: none; }
+    pre { background: #f2f2f2; color: #111; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Documentación de código</div>
+    <h1>Nihon Translator, explicado paso a paso</h1>
+    <p>Qué hace cada archivo, por qué existe y cómo encaja con los demás. Pensado para abrirlo la primera vez que te acercas al proyecto y entenderlo sin adivinar.</p>
+    <div class="badges">
+      <span class="badge">React 19 + Vite 8</span>
+      <span class="badge">TypeScript estricto</span>
+      <span class="badge">Tailwind v4 (sin configuración)</span>
+      <span class="badge">Gemini · capa gratuita</span>
+      <span class="badge">Netlify Functions</span>
+      <span class="badge">Revisado: commit 9a4b12e · 2026-11-28</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Índice de la documentación">
+    <strong>Índice</strong>
+    <ol>
+      <li><a href="#que-es">Qué se construyó</a></li>
+      <li><a href="#mapa">Mapa de archivos</a></li>
+      <li><a href="#contrato">Contrato de datos</a></li>
+      <li><a href="#recorrido">Recorrido de una petición</a></li>
+      <li><a href="#modos">Los tres modos</a></li>
+      <li><a href="#frontend">La interfaz</a></li>
+      <li><a href="#cache">La caché</a></li>
+      <li><a href="#servidor">El servidor</a></li>
+      <li><a href="#http">Las dos entradas HTTP</a></li>
+      <li><a href="#seguridad">Seguridad de la clave</a></li>
+      <li><a href="#arranque">Arranque y despliegue</a></li>
+      <li><a href="#verificar">Cómo verificarlo</a></li>
+      <li><a href="#decisiones">Decisiones y trampas</a></li>
+      <li><a href="#glosario">Glosario</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+  <section id="que-es">
+    <h2><span class="num">1.</span>Qué se construyó (y qué no)</h2>
+    <p class="lead">Una aplicación web de traducción japonés ↔ español pensada para <strong>estudiar</strong>, no para copiar y pegar. La frase se traduce y, según la pestaña elegida, se desglosa palabra por palabra y se explica su gramática.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Incluido en la V1</h3>
+        <ul>
+          <li>Traducción en las dos direcciones con tres niveles de detalle.</li>
+          <li>Furigana opcional sobre el japonés (lectura kana encima del kanji).</li>
+          <li>Diccionario de sesión: guardar palabras mientras estás estudiando.</li>
+          <li>Caché en memoria para no repetir llamadas a la IA.</li>
+          <li>Proxy serverless para que la clave de la API nunca llegue al navegador.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Fuera de alcance</h3>
+        <ul>
+          <li>Registro de usuarios y cuentas.</li>
+          <li>Base de datos e historial en la nube.</li>
+          <li>Persistencia local (<code>localStorage</code>): al recargar se pierde todo.</li>
+          <li>Otros proveedores de IA (la interfaz está preparada, pero solo existe Gemini).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout good">
+      <strong>La idea que gobierna el diseño</strong>
+      Los modos son acumulativos: <code>gramática ⊃ desglose ⊃ traducción</code>. Una respuesta de gramática ya contiene la traducción y el desglose. Esa es la clave para entender la caché (sección 7) y el prompt (sección 8).
+    </div>
+  </section>
+
+  <section id="mapa">
+    <h2><span class="num">2.</span>Mapa de archivos</h2>
+    <p>Cada archivo tiene una responsabilidad. Los que empiezan por <code>server/</code> y <code>netlify/</code> nunca se envían al navegador.</p>
+
+    <h3>Interfaz <span class="tag cliente">navegador</span></h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td class="file">index.html</td><td>HTML mínimo con el <code>&lt;div id="root"&gt;</code> donde React monta la app.</td></tr>
+        <tr><td class="file">src/main.tsx</td><td>Punto de entrada: crea la raíz de React y envuelve la app en los dos <em>providers</em> (ajustes y diccionario).</td></tr>
+        <tr><td class="file">src/App.tsx</td><td>Pestañas, dirección, textarea, botón, estados de carga/error y la tarjeta de resultado.</td></tr>
+        <tr><td class="file">src/components/ResultCard.tsx</td><td>La única salida: original, traducción, desglose y gramática según el modo.</td></tr>
+        <tr><td class="file">src/components/Furigana.tsx</td><td>Decide si un trozo japonés se pinta con <code>&lt;ruby&gt;</code> o como texto plano.</td></tr>
+        <tr><td class="file">src/components/Dictionary.tsx</td><td>Panel plegable con las palabras guardadas durante la sesión.</td></tr>
+        <tr><td class="file">src/SettingsContext.tsx</td><td>Estado global del interruptor de furigana.</td></tr>
+        <tr><td class="file">src/DictionaryContext.tsx</td><td>Estado global del diccionario; separado del anterior para repintar menos.</td></tr>
+        <tr><td class="file">src/dictionary.ts</td><td>Lógica pura del diccionario: añadir, deduplicar y quitar.</td></tr>
+        <tr><td class="file">src/cache.ts</td><td>Caché en memoria; guarda el resultado más completo y deriva los modos inferiores.</td></tr>
+        <tr><td class="file">src/api.ts</td><td>Única puerta al servidor: <code>fetch</code> a <code>/api/translate</code> y validación de la forma.</td></tr>
+        <tr><td class="file">src/types.ts</td><td>El contrato de datos compartido con el servidor.</td></tr>
+        <tr><td class="file">src/modes.ts</td><td>Etiqueta, pista y color de cada pestaña.</td></tr>
+        <tr><td class="file">src/index.css</td><td>Tailwind v4 + dos tokens propios (<code>--font-sans</code>, <code>--color-ink</code>).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Servidor <span class="tag servidor">Node / Functions</span></h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td class="file">server/translate.ts</td><td>Valida la petición y orquesta: prompt → proveedor → saneado.</td></tr>
+        <tr><td class="file">server/prompts.ts</td><td>Las instrucciones de los tres modos y el esquema JSON de la respuesta.</td></tr>
+        <tr><td class="file">server/providers/index.ts</td><td>Selector de proveedor; hoy solo delega en Gemini.</td></tr>
+        <tr><td class="file">server/providers/gemini.ts</td><td>La única parte que habla con Google: carrera de modelos, timeouts y errores.</td></tr>
+        <tr><td class="file">server/sanitize.ts</td><td>Frontera de confianza: comprueba campo por campo lo que devolvió la IA.</td></tr>
+        <tr><td class="file">server/env.ts</td><td>Valores por defecto de la configuración, compartidos por Vite y Netlify.</td></tr>
+        <tr><td class="file">vite.config.ts</td><td>Monte <code>/api/translate</code> en local y en <code>preview</code>.</td></tr>
+        <tr><td class="file">netlify/functions/translate.ts</td><td>El mismo endpoint en producción, como Function de Netlify.</td></tr>
+        <tr><td class="file">netlify.toml</td><td>Build, carpeta publicada, versión de Node y carpeta de Functions.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Archivos de apoyo <span class="tag config">configuración</span></h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td class="file">package.json</td><td>Dependencias y tres comandos: <code>dev</code>, <code>build</code>, <code>preview</code>.</td></tr>
+        <tr><td class="file">tsconfig.json</td><td>TypeScript en modo estricto, sin emitir archivos, con rutas <code>.ts</code> permitidas.</td></tr>
+        <tr><td class="file">.env.example</td><td>Plantilla pública con nombres de variable y la clave vacía.</td></tr>
+        <tr><td class="file">.gitignore</td><td>Excluye <code>.env</code>, dependencias, <code>dist/</code> y la documentación interna del agente.</td></tr>
+        <tr><td class="file">README.md</td><td>Guía rápida de uso y despliegue.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="contrato">
+    <h2><span class="num">3.</span>El contrato de datos</h2>
+    <p>Todo el sistema habla el mismo lenguaje gracias a <code>src/types.ts</code>. Lo importan tanto el navegador como el servidor; si cambia aquí, cambia en los dos sitios a la vez.</p>
+
+<pre><code>type Mode = 'translate' | 'breakdown' | 'grammar'
+type Direction = 'ja-to-es' | 'es-to-ja'
+
+type Segment = {
+  text: string        // trozo literal de la frase japonesa
+  reading?: string    // lectura en kana (para el furigana)
+  meaning?: string    // significado en español (solo desde breakdown)
+}
+
+type TranslationRequest = { text: string; mode: Mode; direction: Direction }
+
+type TranslationResult = {
+  mode: Mode
+  translation: string
+  segments: Segment[]
+  grammar?: string    // solo en el modo grammar
+}</code></pre>
+
+    <p>Una respuesta real del modo traducción se ve así:</p>
+<pre><code>{
+  "mode": "translate",
+  "translation": "Voy a la escuela.",
+  "segments": [
+    { "text": "学校", "reading": "がっこう" },
+    { "text": "に", "reading": "に" },
+    { "text": "行きます", "reading": "いきます" },
+    { "text": "。", "reading": "。" }
+  ]
+}</code></pre>
+
+    <div class="callout">
+      <strong>Dato que se repite con distintos niveles</strong>
+      <code>reading</code> viaja en los tres modos aunque Traductor no lo pinte: así el interruptor de furigana puede cambiar en cualquier momento sin hacer una petición nueva. <code>meaning</code> solo se pide a partir de Desglose y <code>grammar</code> solo en Gramática.
+    </div>
+  </section>
+
+  <section id="recorrido">
+    <h2><span class="num">4.</span>Recorrido de una petición, paso a paso</h2>
+    <p>Este es el hilo conductor del proyecto. Sigue estos diez pasos y habrás entendido casi todo.</p>
+
+    <div class="flow">
+      <span>Textarea</span><b>→</b><span>cache.ts</span><b>→</b><span>api.ts</span><b>→</b><span>/api/translate</span><b>→</b><span>translate.ts</span><b>→</b><span>prompts.ts</span><b>→</b><span>Gemini</span><b>→</b><span>sanitize.ts</span><b>→</b><span>ResultCard</span>
+    </div>
+
+    <ol class="steps">
+      <li><strong>El usuario escribe y pulsa Traducir.</strong> <code>App.tsx</code> captura frase, pestaña y dirección en un objeto <code>TranslationRequest</code>. Se capturan <em>al enviar</em>: cambiar de pestaña mientras espera no altera la respuesta que viene en camino.</li>
+      <li><strong>Se consulta la caché.</strong> <code>cachedResult(request)</code> devuelve un resultado si ya se pidió esa frase con ese nivel de detalle o uno superior. Si vuelve, se pinta y el viaje termina aquí: cero llamadas a la IA.</li>
+      <li><strong>Si no hay caché, se llama a la API.</strong> <code>src/api.ts</code> hace <code>fetch('/api/translate', { method: 'POST', ... })</code>. La interfaz no sabe si detrás está Vite o Netlify: siempre usa la misma URL.</li>
+      <li><strong>La capa HTTP admite la petición.</strong> En local la atiende el plugin de <code>vite.config.ts</code>; en producción, <code>netlify/functions/translate.ts</code>. Los dos comprueban el método, leen el cuerpo y delegan en la misma función.</li>
+      <li><strong>Se valida la entrada.</strong> <code>parseTranslationRequest()</code> rechaza texto vacío, más de 500 caracteres, modos desconocidos y direcciones inventadas. Todo eso es un error 400.</li>
+      <li><strong>Se elige el prompt.</strong> <code>buildPrompt(request)</code> junta las reglas comunes, la instrucción del modo y la dirección, y genera un esquema JSON distinto según el modo.</li>
+      <li><strong>Se habla con Gemini.</strong> <code>askProvider()</code> elige el proveedor y <code>askGemini()</code> lanza el modelo principal; si tarda o falla por saturación, cupo o timeout, lanza el de reserva en paralelo. Gana el primero que contesta bien.</li>
+      <li><strong>Se sanea la respuesta.</strong> <code>sanitizeAnswer()</code> comprueba traducción, segmentos y campos obligatorios. Un dato raro se convierte en un error claro, nunca en un <code>undefined</code> en pantalla.</li>
+      <li><strong>Se guarda en caché y se pinta.</strong> <code>rememberResult()</code> conserva el resultado más completo, y <code>ResultCard</code> decide qué secciones muestra según <code>result.mode</code>.</li>
+      <li><strong>El furigana es solo presentación.</strong> <code>Furigana.tsx</code> lee el interruptor global y convierte los trozos con lectura en <code>&lt;ruby&gt;</code>. No lanza peticiones ni cambia los datos guardados.</li>
+    </ol>
+  </section>
+
+  <section id="modos">
+    <h2><span class="num">5.</span>Los tres modos (las pestañas)</h2>
+    <p>Las pestañas no son filtros de una respuesta única: <strong>cada modo hace su propia petición con su propio prompt</strong>. Pero son acumulativas, así que cada respuesta nueva contiene toda la información de las anteriores.</p>
+
+    <table>
+      <thead><tr><th>Pestaña</th><th>Modo</th><th>Qué pide al modelo</th><th>Campos de la respuesta</th></tr></thead>
+      <tbody>
+        <tr><td>Traductor</td><td><code>translate</code></td><td>Solo traducir. Sin explicaciones.</td><td><code>translation</code>, segmentos con <code>text</code> y <code>reading</code></td></tr>
+        <tr><td>Desglose</td><td><code>breakdown</code></td><td>Traducir y explicar cada trozo.</td><td>lo anterior + <code>meaning</code> por segmento</td></tr>
+        <tr><td>Gramática</td><td><code>grammar</code></td><td>Traducir, desglosar y explicar la gramática en 4 pasos.</td><td>lo anterior + <code>grammar</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Reglas de interfaz que conviene no romper</h3>
+    <ul>
+      <li><strong>Una sola salida.</strong> La tarjeta corresponde al modo que se envió; no hay pestañas dentro de la zona de resultados.</li>
+      <li><strong>Cambiar de pestaña no borra ni dispara nada.</strong> La tarjeta anterior se queda con su etiqueta hasta que el usuario vuelve a pulsar Traducir.</li>
+      <li><strong>La dirección importa.</strong> En <code>ja-to-es</code> el japonés con furigana es el original; en <code>es-to-ja</code> es la traducción devuelta por la IA.</li>
+      <li><strong>El prompt se elige en el servidor.</strong> El cliente nunca envía instrucciones de texto, solo el valor de <code>mode</code>.</li>
+    </ul>
+
+    <h3>La explicación de gramática</h3>
+    <p>El prompt pide cuatro líneas cortas y numeradas: <em>decisión del hablante, enganche con el resto, trampa frecuente y patrón reutilizable</em>, citando siempre trozos literales de <code>segments</code>. El modelo tiende a juntarlas en un párrafo; <code>ResultCard</code> las separa al pintar con:</p>
+<pre><code>const grammarLines = result.grammar?.replace(/\s+(?=\d\.\s)/g, '\n') ?? ''</code></pre>
+    <p>Se arregla la presentación, no el dato guardado: corregir el formato al renderizar no cuesta otra llamada a la IA.</p>
+  </section>
+
+  <section id="frontend">
+    <h2><span class="num">6.</span>La interfaz, pieza por pieza</h2>
+
+    <h3><span class="file">main.tsx</span> — el arranque</h3>
+    <p>Monta <code>&lt;App /&gt;</code> dentro de <code>&lt;SettingsProvider&gt;</code> y <code>&lt;DictionaryProvider&gt;</code>. Un <em>provider</em> es un componente que comparte estado con todos sus hijos sin tener que pasar <em>props</em> de uno en uno. Están separados porque el furigana cambia poco y el diccionario cambia con cada palabra guardada: si compartieran contexto, guardar una palabra repintaría también los ajustes.</p>
+
+    <h3><span class="file">SettingsContext.tsx</span> — el interruptor global</h3>
+    <p>Guarda un único booleano, <code>showFurigana</code>, que empieza en <code>true</code>. Lo leen <code>Furigana.tsx</code> (para pintar <code>&lt;ruby&gt;</code>) y <code>Dictionary.tsx</code> (para no repetir la lectura al lado). No se persiste: al recargar vuelve a encendido.</p>
+
+    <h3><span class="file">App.tsx</span> — la pantalla</h3>
+    <p>Tiene tres zonas:</p>
+    <ul>
+      <li><strong>Cabecera:</strong> título y botón con <code>role="switch"</code> que llama a <code>toggleFurigana()</code>.</li>
+      <li><strong>Formulario:</strong> pestañas, selector de dirección, textarea con contador de caracteres y botón <em>Traducir</em>. Mientras carga muestra <code>Traduciendo… Ns</code> y, a partir de 10 segundos, un aviso de que el modelo gratuito está lento.</li>
+      <li><strong>Salida:</strong> <code>ResultCard</code> si hay respuesta, un aviso de error si falló, y debajo el <code>Dictionary</code>.</li>
+    </ul>
+    <p>El manejo de errores es simple: si la petición falla, se borra la tarjeta anterior para que un error no aparezca junto a una respuesta de otra frase.</p>
+
+    <h3><span class="file">ResultCard.tsx</span> — la tarjeta</h3>
+    <p>Es la única salida. Siempre muestra Original y Traducción; añade <em>Palabra por palabra</em> si el modo es desglose o gramática, y <em>Gramática</em> si hay texto de gramática. En las filas del desglose, cada segmento con <code>meaning</code> lleva un botón <strong>Guardar</strong> que lo añade al diccionario de sesión.</p>
+<pre><code>const japanese = request.direction === 'ja-to-es' ? request.text : result.translation</code></pre>
+    <p>Esa línea decide qué texto se enriquece con furigana: el original cuando traducimos desde japonés, la traducción cuando traducimos desde español.</p>
+
+    <h3><span class="file">Furigana.tsx</span> — la lectura sobre el kanji</h3>
+    <p>Reglas, en orden:</p>
+    <ol>
+      <li>Si el interruptor está apagado o no hay segmentos, pinta el texto plano.</li>
+      <li>Si al unir los trozos no se reconstruye el texto original (comparando sin espacios ni puntuación), pinta el texto plano: mejor sin furigana que con una frase rota.</li>
+      <li>Si un trozo ya es kana, o su lectura es igual a su texto, lo pinta sin <code>&lt;ruby&gt;</code> para no repetir la misma sílaba.</li>
+      <li>El resto se pinta con <code>&lt;ruby&gt; texto &lt;rt&gt;lectura&lt;/rt&gt; &lt;/ruby&gt;</code>. La puntuación final que la IA dejó fuera de los trozos se añade al final.</li>
+    </ol>
+
+    <h3><span class="file">dictionary.ts</span>, <span class="file">DictionaryContext.tsx</span> y <span class="file">Dictionary.tsx</span> — el diccionario</h3>
+    <ul>
+      <li><code>dictionary.ts</code> es lógica pura: recibe una lista y devuelve otra. La clave de duplicado es <code>texto|lectura</code>, no solo el texto: <code>橋</code> puede leerse <code>はし</code> (puente) o <code>きょう</code> (hoy) y son palabras distintas.</li>
+      <li>Tope de 200 entradas; si se llena, se descarta la más antigua.</li>
+      <li><code>DictionaryContext.tsx</code> guarda la lista en estado de React y expone <code>saveWord</code>, <code>removeWord</code> y <code>hasWord</code>.</li>
+      <li><code>Dictionary.tsx</code> es un panel plegable <em>debajo</em> de la tarjeta, no una pestaña. Se oculta cuando está vacío y recuerda que solo dura la sesión.</li>
+    </ul>
+
+    <h3><span class="file">api.ts</span> — la frontera del cliente</h3>
+    <p>Hace el <code>fetch</code>, convierte los errores HTTP en mensajes en español y comprueba que el JSON recibido tenga la forma mínima de <code>TranslationResult</code> antes de devolverlo.</p>
+  </section>
+
+  <section id="cache">
+    <h2><span class="num">7.</span>La caché: reciclar el trabajo ya hecho</h2>
+    <p><code>src/cache.ts</code> guarda <strong>un resultado por frase y dirección</strong>, no uno por pestaña. Como los modos son acumulativos, el resultado más completo sirve para los inferiores.</p>
+
+    <table>
+      <thead><tr><th>Ya pedido</th><th>Ahora se pide</th><th>Llamadas a la IA</th></tr></thead>
+      <tbody>
+        <tr><td>Traductor</td><td>Desglose o Gramática</td><td>1 (falta información)</td></tr>
+        <tr><td>Desglose</td><td>Traductor</td><td>0 (se recorta el desglose)</td></tr>
+        <tr><td>Desglose</td><td>Gramática</td><td>1 (falta la explicación)</td></tr>
+        <tr><td>Gramática</td><td>Desglose o Traductor</td><td>0 (se recorta la gramática)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Cómo funciona internamente</h3>
+    <ul>
+      <li>Cada modo tiene un <em>rango</em>: traductor = 1, desglose = 2, gramática = 3.</li>
+      <li><code>cachedResult()</code> solo devuelve algo si lo guardado tiene rango igual o superior al pedido. Si no, devuelve <code>null</code> y se llama a la IA.</li>
+      <li><code>project()</code> recorta el resultado: quita <code>grammar</code> para desglose y quita también <code>meaning</code> para traductor.</li>
+      <li><code>rememberResult()</code> conserva el nivel más alto y rescata <code>reading</code> o <code>meaning</code> del resultado anterior si el nuevo los omitió.</li>
+      <li><strong>Solo se mezclan análisis de la misma traducción.</strong> Si la IA tradujo de otra manera, se descarta el resultado anterior: no tiene sentido combinar la gramática de una versión con los segmentos de otra.</li>
+    </ul>
+
+    <div class="callout warn">
+      <strong>La clave incluye dirección y texto exacto</strong>
+      La misma frase en <code>ja-to-es</code> y en <code>es-to-ja</code> son peticiones distintas. El texto se compara tal cual (ya recortado por <code>trim()</code> al enviar). Tope de 100 entradas: si se llena, se descarta la más antigua. Todo vive en memoria, sin <code>localStorage</code>.
+    </div>
+  </section>
+
+  <section id="servidor">
+    <h2><span class="num">8.</span>El servidor, pieza por pieza</h2>
+
+    <h3><span class="file">server/translate.ts</span> — la puerta única</h3>
+    <p>Valida la petición (<code>parseTranslationRequest</code>) y orquesta las tres fases con una sola función:</p>
+<pre><code>const answer = await askProvider(buildPrompt(request), env)
+return sanitizeAnswer(answer, request.mode)</code></pre>
+    <p>Ni la capa HTTP ni la Function de Netlify saben de prompts ni de Gemini: conocen solo esta función. Cambiar el proveedor no obliga a tocarlas.</p>
+
+    <h3><span class="file">server/prompts.ts</span> — las instrucciones</h3>
+    <p>Están separadas de la lógica porque se retocan mucho y cada prueba gasta cuota. Se construyen con piezas:</p>
+    <ul>
+      <li><code>COMMON_RULES</code>: profesor de japonés, responde en español salvo el japonés, solo JSON.</li>
+      <li><code>modeInstruction(mode)</code>: desde «traduce y no expliques nada más» hasta las cuatro líneas de gramática.</li>
+      <li><code>directionInstruction(request)</code>: registro educado (です/ます) cuando se traduce al japonés.</li>
+      <li><code>SEGMENTS_RULE</code>: trocea la frase en palabras y partículas, con su lectura kana.</li>
+      <li><code>segmentsSource(request)</code>: trocea el original en <code>ja-to-es</code>, la traducción en <code>es-to-ja</code>.</li>
+    </ul>
+    <p>El <em>esquema JSON</em> se genera por modo para no pedir campos que luego se van a tirar. Es un subconjunto de OpenAPI que Gemini entiende: obliga a la forma, pero no al contenido; por eso las reglas de texto importan.</p>
+
+    <h3><span class="file">providers/index.ts</span> y <span class="file">providers/gemini.ts</span> — hablar con la IA</h3>
+    <p><code>askProvider()</code> es un selector con un solo caso hoy (<code>gemini</code>). Añadir otro proveedor sería crear un archivo con la misma firma y un caso más, sin tocar el resto.</p>
+    <p><code>gemini.ts</code> es la única parte que conoce la URL de Google. Puntos importantes:</p>
+    <ul>
+      <li><strong>La clave llega como parámetro</strong>, no se lee de <code>process.env</code> aquí. Así el mismo código sirve en local (donde la carga Vite) y en Netlify (donde la rellena la plataforma).</li>
+      <li><strong>Carrera de modelos:</strong> arranca el principal; si no contesta en <code>GEMINI_HEDGE_DELAY_MS</code> (1,5 s por defecto), arranca la reserva. Gana quien termina primero y se cancela el otro. Si el principal falla antes por 503/504/429, la reserva sale enseguida.</li>
+      <li><strong>Errores recuperables:</strong> 503 (saturado), 504 (timeout) y 429 (cupo agotado). Un error de configuración no se reintenta para que la reserva no lo tape.</li>
+      <li><strong>Configuración de la llamada:</strong> JSON forzado, temperatura 0,2 y hasta 2048 tokens de salida. El campo <code>thinkingConfig</code> solo se envía si se pide <code>GEMINI_THINKING_BUDGET</code>; si el modelo lo rechaza con 400, se recuerda y se reintenta sin él.</li>
+      <li><strong>El mensaje al usuario viene en español</strong>; el detalle técnico de Google se queda en el log. La clave va en la URL de la petición, así que nunca se copia un error de red tal cual al mensaje.</li>
+    </ul>
+
+    <h3><span class="file">server/sanitize.ts</span> — no confiar en la IA</h3>
+    <p>Comprueba traducción no vacía, lista de segmentos no vacía y tipos correctos. Recorta <code>meaning</code> en traductor y exige <code>grammar</code> solo en gramática. Un fallo aquí es un error <code>502</code> con mensaje propio, no un dato roto en pantalla.</p>
+
+    <h3><span class="file">server/env.ts</span> — una sola copia de los defaults</h3>
+    <p>Lo llaman Vite y Netlify. Resuelve proveedor, modelo, reserva, timeout, presupuesto de pensamiento y retardo de la carrera. Tener los valores por defecto en un solo sitio evita que local y producción se separen con el tiempo.</p>
+  </section>
+
+  <section id="http">
+    <h2><span class="num">9.</span>Dos entradas HTTP, una misma lógica</h2>
+    <p>La interfaz siempre llama a <code>POST /api/translate</code>. En desarrollo lo atiende Vite; en producción, Netlify. Es la misma lógica de servidor en los dos casos.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3><span class="tag cliente">local</span> vite.config.ts</h3>
+        <p>Un plugin registra el middleware en <code>configureServer</code> y en <code>configurePreviewServer</code>, así que funciona tanto en <code>npm run dev</code> como en <code>npm run preview</code>.</p>
+        <p>Lee el <code>.env</code> con <code>loadEnv(mode, process.cwd(), '')</code>: el tercer argumento vacío incluye también las variables que no empiezan por <code>VITE_</code>. La clave nunca entra en el bundle del navegador.</p>
+      </div>
+      <div class="card">
+        <h3><span class="tag servidor">producción</span> netlify/functions/translate.ts</h3>
+        <p>Function v2: <code>export default async (request: Request) =&gt; Response</code>. Convierte la <code>Request</code> de Netlify en los datos que entiende <code>translate()</code>.</p>
+        <p><code>export const config = { path: '/api/translate' }</code> fija la URL pública, así que no hace falta ninguna redirección en <code>netlify.toml</code>.</p>
+      </div>
+    </div>
+
+    <h3>Códigos de respuesta</h3>
+    <table>
+      <thead><tr><th>Código</th><th>Cuándo</th></tr></thead>
+      <tbody>
+        <tr><td>200</td><td>Traducción correcta, con el contrato validado.</td></tr>
+        <tr><td>400</td><td>JSON mal formado, cuerpo demasiado grande, texto vacío o modo/dirección desconocidos.</td></tr>
+        <tr><td>405</td><td>Método distinto de POST. Incluye la cabecera <code>Allow: POST</code>.</td></tr>
+        <tr><td>429 / 503 / 504</td><td>Cupo agotado / modelo saturado / timeout. Vienen del proveedor.</td></tr>
+        <tr><td>502</td><td>La IA devolvió algo que no se puede leer o no tiene los campos obligatorios.</td></tr>
+        <tr><td>500</td><td>Falta <code>GEMINI_API_KEY</code> o error interno inesperado.</td></tr>
+      </tbody>
+    </table>
+
+    <p><span class="file">netlify.toml</span> indica que el build es <code>npm run build</code>, que se publica <code>dist/</code>, que las Functions están en <code>netlify/functions</code> y que se usa Node 22.</p>
+  </section>
+
+  <section id="seguridad">
+    <h2><span class="num">10.</span>Seguridad de la clave</h2>
+    <p>La regla es simple: <strong>la clave de Gemini solo existe en el servidor</strong>.</p>
+    <ul>
+      <li><code>.env.example</code> se sube al repo con la variable vacía; <code>.env</code> está en <code>.gitignore</code> y nunca se commitea.</li>
+      <li>El navegador solo conoce <code>/api/translate</code>. No hay variables <code>VITE_*</code> para secretos: todo lo que lleva ese prefijo acaba en el bundle.</li>
+      <li>Las variables de configuración (<code>AI_PROVIDER</code>, <code>GEMINI_MODEL</code>, timeouts…) tienen valores por defecto en <code>server/env.ts</code>. En Netlify basta con añadir <strong>solo <code>GEMINI_API_KEY</code></strong> como variable de entorno.</li>
+      <li>En Netlify, marca como secreta <strong>solo la clave</strong>. Marcar como secretas variables de configuración hace que el escáner busque sus valores públicos (que aparecen en el README y en el código) y detenga el build.</li>
+    </ul>
+
+    <h3>Comprobación rápida antes de dar por bueno un cambio</h3>
+<pre><code># Solo la plantilla puede estar versionada
+git ls-files | grep -iE '(^|/)\.env|\.env\.'
+
+# Build con una clave FALSA inyectada, como haría la plataforma
+GEMINI_API_KEY='CLAVE_FALSA_DE_PRUEBA' npm run build
+grep -rqF 'CLAVE_FALSA_DE_PRUEBA' dist &amp;&amp; echo 'FILTRACIÓN' || echo 'dist limpio'</code></pre>
+
+    <div class="callout danger">
+      <strong>Nunca imprimas la clave real</strong> en un comando, un log ni una respuesta. Para comprobar una filtración se usa una clave falsa: si esa no aparece en <code>dist/</code>, la real tampoco aparecerá.
+    </div>
+  </section>
+
+  <section id="arranque">
+    <h2><span class="num">11.</span>Arranque, build y despliegue</h2>
+
+<pre><code>cd proyectos/nihon-translator
+npm install
+cp .env.example .env      # pega tu GEMINI_API_KEY dentro
+npm run dev               # http://localhost:5173</code></pre>
+
+    <table>
+      <thead><tr><th>Variable</th><th>Valor por defecto</th><th>Para qué</th></tr></thead>
+      <tbody>
+        <tr><td><code>AI_PROVIDER</code></td><td><code>gemini</code></td><td>Qué proveedor usa la API. Hoy solo existe Gemini.</td></tr>
+        <tr><td><code>GEMINI_API_KEY</code></td><td>—</td><td>Obligatoria. Solo en el servidor.</td></tr>
+        <tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-3.5-flash-lite</code></td><td>Modelo principal; medido en 4–6 s.</td></tr>
+        <tr><td><code>GEMINI_FALLBACK_MODEL</code></td><td><code>gemini-3.5-flash</code></td><td>Reserva. Vacío desactiva la carrera.</td></tr>
+        <tr><td><code>GEMINI_TIMEOUT_MS</code></td><td><code>15000</code></td><td>Espera máxima por intento.</td></tr>
+        <tr><td><code>GEMINI_HEDGE_DELAY_MS</code></td><td><code>1500</code></td><td>Espera antes de lanzar la reserva. Súbelo para gastar menos cupo.</td></tr>
+        <tr><td><code>GEMINI_THINKING_BUDGET</code></td><td>vacío</td><td>Opcional. Vacío = no enviar el campo.</td></tr>
+      </tbody>
+    </table>
+
+    <p><code>npm run build</code> ejecuta primero <code>tsc --noEmit</code> (comprueba tipos sin generar JS) y después Vite genera <code>dist/</code>. <code>npm run preview</code> sirve ese resultado con el endpoint incluido.</p>
+    <p>Para publicar: conectar el repo a Netlify, añadir solo <code>GEMINI_API_KEY</code> en el panel y dejar que <code>netlify.toml</code> haga el resto. Los cambios en <code>main</code> disparan un deploy nuevo.</p>
+  </section>
+
+  <section id="verificar">
+    <h2><span class="num">12.</span>Cómo verificarlo</h2>
+    <p>Comprobación manual en local, en el orden en que conviene hacerla:</p>
+    <ol>
+      <li>Abre <code>http://localhost:5173</code>. En Traductor, escribe <code>学校に行きます。</code> y pulsa Traducir.</li>
+      <li>Comprueba que los kanji llevan lectura encima y que el botón <em>Furigana</em> la quita y la pone sin nueva petición.</li>
+      <li>Cambia a Español → 日本語, escribe <code>Voy a la escuela.</code> y comprueba que la lectura aparece ahora en la traducción japonesa.</li>
+      <li>Repite la misma frase en el mismo modo: la respuesta debe ser instantánea (caché).</li>
+      <li>Pide Gramática para esa frase, vuelve a Desglose y repite: no debe haber llamada nueva. Mira la pestaña de red del navegador para confirmarlo.</li>
+      <li>En Desglose, guarda dos palabras; aparece <em>Diccionario de sesión (2)</em> debajo. Prueba Ocultar/Mostrar y Quitar.</li>
+      <li>Recarga: el diccionario y el interruptor vuelven a su estado inicial (no hay persistencia).</li>
+    </ol>
+
+    <h3>Pruebas automatizadas usadas durante el desarrollo</h3>
+    <ul>
+      <li>Lógica del servidor y de la caché invocada directamente con <code>jiti</code>, sin instalar CLIs de plataforma.</li>
+      <li>Handlers probados con objetos <code>Request</code>/<code>Response</code> reales y <code>fetch</code> simulado.</li>
+      <li>Render de componentes con <code>react-dom/server</code> para comparar con furigana encendido y apagado.</li>
+      <li>Llamadas reales limitadas a Gemini para validar el contenido de los prompts (la cuota es gratuita, pero finita).</li>
+    </ul>
+
+    <div class="callout">
+      <strong>Detalle conocido</strong>
+      Si la IA trocea la frase de forma que los trozos no reconstruyen el original, <code>Furigana.tsx</code> cae a texto plano a propósito: nunca muestra una frase rota. Es una decisión de seguridad visual, no un fallo del interruptor.
+    </div>
+  </section>
+
+  <section id="decisiones">
+    <h2><span class="num">13.</span>Decisiones y trampas del camino</h2>
+    <table>
+      <thead><tr><th>Decisión</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr><td>Gemini 3.5-flash-lite como modelo principal</td><td>3.8-flash tardó ~40 s y daba 503 frecuentes. El lite responde en 4–6 s y está en la capa gratuita.</td></tr>
+        <tr><td>Sin modelos Gemma ni Pro</td><td>Gemma tiene cupos muy bajos en gratuito y Pro no está disponible sin pago.</td></tr>
+        <tr><td>Carrera de modelos con retardo</td><td>La cola gratuita es imprevisible. Esperar 1,5 s evita gastar una segunda petición cuando el principal es rápido.</td></tr>
+        <tr><td>Sin streaming</td><td>Medido: el primer trozo podía tardar 25 s. No habría nada que mostrar antes.</td></tr>
+        <tr><td>Prompt separado del saneado</td><td>El texto de instrucciones cambia mucho; la validación casi nunca. Iterar no debe obligar a tocar la lógica.</td></tr>
+        <tr><td>Caché con resultado más completo</td><td>Cambiar de pestaña con la misma frase no debe repetir trabajo. Se recicla solo si la traducción coincide.</td></tr>
+        <tr><td>Diccionario con clave texto|lectura</td><td>Una misma forma kanji con distinta lectura son dos palabras distintas.</td></tr>
+        <tr><td>Un contexto por ajuste</td><td>Separar furigana y diccionario evita repintar innecesariamente al guardar una palabra.</td></tr>
+        <tr><td>Sin <code>localStorage</code></td><td>Coherente con una V1 sin cuentas ni persistencia: lo que pasa en la sesión se queda en la sesión.</td></tr>
+        <tr><td>Extensiones <code>.ts</code> en imports del servidor</td><td>Vite 8 avisa de que dejará de admitir imports sin extensión en los archivos que carga directamente.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="glosario">
+    <h2><span class="num">14.</span>Glosario rápido</h2>
+    <table>
+      <thead><tr><th>Término</th><th>Significado aquí</th></tr></thead>
+      <tbody>
+        <tr><td>Modo</td><td>Una de las tres pestañas. Viaja en el body como <code>mode</code> y decide el prompt.</td></tr>
+        <tr><td>Segmento</td><td>Trozo de la frase japonesa con su lectura (y significado desde desglose).</td></tr>
+        <tr><td>Furigana</td><td>Lectura kana que se muestra encima del kanji mediante <code>&lt;ruby&gt;</code>.</td></tr>
+        <tr><td>Provider</td><td>Componente de React que comparte estado con sus hijos sin pasar props.</td></tr>
+        <tr><td>Saneado</td><td>Comprobación de la respuesta de la IA antes de usarla.</td></tr>
+        <tr><td>Hedge</td><td>Lanzar un modelo de reserva en paralelo cuando el principal tarda demasiado.</td></tr>
+        <tr><td>Function</td><td>Código del servidor que se ejecuta bajo demanda en la plataforma de despliegue.</td></tr>
+        <tr><td>Bundle</td><td>Archivos JavaScript que se envían al navegador tras <code>npm run build</code>.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout good">
+      <strong>Para seguir explorando</strong>
+      Empieza por <code>src/types.ts</code> (el contrato), sigue con <code>src/App.tsx</code> (la pantalla) y termina en <code>server/translate.ts</code> (la lógica). Con esos tres archivos ya puedes seguir el recorrido de la sección 4 de principio a fin.
+    </div>
+  </section>
+
+  </main>
+</div>
+
+<footer>
+  Nihon Translator · documentación de código · generada para leer en el navegador o imprimir en PDF.
+</footer>
+
+</body>
+</html>
