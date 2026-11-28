@@ -54,9 +54,13 @@ propia petición con un prompt distinto.
 |---|---|---|
 | Traductor | Traducción + segmentos con lectura kana | Original y traducción |
 | Desglose | Lo anterior + significado de cada palabra | + tabla palabra / lectura / significado |
-| Gramática | Lo anterior + explicación gramatical | + explicación (el modo más completo) |
+| Gramática | Lo anterior + explicación gramatical | + explicación en 4 pasos (el modo más completo) |
 
 Son acumulativos: `grammar` ⊃ `breakdown` ⊃ `translate`.
+
+La explicación de **Gramática** va en 4 líneas numeradas y cita siempre el trozo concreto
+de la frase: qué decidió el hablante, cómo encaja, qué trampa hay y qué patrón sirve para
+otras frases. No es un resumen de manual.
 
 Reglas ya decididas:
 

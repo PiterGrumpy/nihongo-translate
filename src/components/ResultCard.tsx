@@ -27,6 +27,10 @@ export function ResultCard({ request, result }: Props) {
   const mode = modeInfo(result.mode)
   const showBreakdown = result.mode !== 'translate' && result.segments.length > 0
 
+  // El modelo tiende a juntar los 4 pasos en un párrafo; los separamos solo al pintar.
+  // Tocar el texto de la IA aquí no cambia el dato guardado ni lanza peticiones.
+  const grammarLines = result.grammar?.replace(/\s+(?=\d\.\s)/g, '\n') ?? ''
+
   // La IA trocea la frase japonesa: el original al traducir desde japonés y la
   // traducción al traducir desde español (ver `segmentsSource` en server/prompts.ts).
   const japanese = request.direction === 'ja-to-es' ? request.text : result.translation
@@ -84,7 +88,7 @@ export function ResultCard({ request, result }: Props) {
       {result.grammar && (
         <div className="mt-5 rounded-xl bg-violet-50 p-4">
           <h3 className="text-xs font-medium tracking-wide text-violet-800 uppercase">Gramática</h3>
-          <p className="mt-1 text-sm leading-relaxed text-stone-700">{result.grammar}</p>
+          <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-stone-700">{grammarLines}</p>
         </div>
       )}
     </article>

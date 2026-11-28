@@ -44,8 +44,17 @@ Los trozos que ya son kana llevan en "reading" el mismo texto.`
 
 const MEANING_RULE = `Cada trozo lleva además "meaning": su significado en español, muy breve (1 a 3 palabras).`
 
-const GRAMMAR_RULE = `Añade "grammar": una explicación de la estructura de la frase en español, de 2 a 3 frases.
-Menciona el orden de las palabras y el papel de cada partícula. No repitas la traducción.`
+const GRAMMAR_RULE = `Añade "grammar": una explicación para estudiantes, no un resumen de manual.
+
+Escribe 4 líneas cortas, numeradas del 1 al 4, y cita entre comillas el trozo exacto de la frase del que hablas en cada una. Usa los mismos trozos que escribiste en "segments". Separa las líneas con un salto de línea real, no con espacios:
+1. La decisión del hablante: por qué eligió esa partícula o esa forma y no la alternativa más obvia.
+2. Cómo se engancha ese trozo al resto: qué palabra lo pide o a qué se refiere.
+3. La trampa: qué se equivoca un estudiante con ese trozo, o qué cambiaría si lo sustituyeras por la alternativa.
+4. El patrón reutilizable: una mini-plantilla con huecos que sirva para otra frase parecida.
+
+Antes de citar un trozo, comprueba que aparece literalmente en la frase: no cambies una partícula por otra.
+Usa frases cortas y palabras corrientes. Si empleas un término técnico, explícalo entre paréntesis la primera vez.
+Nada de "es importante destacar" ni de explicar el japonés en general. No repitas la traducción.`
 
 /** Instrucción según el modo. Acumulativas: gramática ⊃ desglose ⊃ traducción. */
 function modeInstruction(mode: Mode): string {
